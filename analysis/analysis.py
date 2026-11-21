@@ -1,5 +1,6 @@
 import pandas as pd
 import matplotlib.pyplot as plt
+import numpy as np
 
 survey = pd.read_csv("csv/survey.csv")
 print(f"Всего анкет: {len(survey)}")
@@ -43,6 +44,16 @@ arrivals = pd.read_csv("csv/arrivals.csv", parse_dates=["planned_time"])
 arrivals["hour"] = arrivals["planned_time"].dt.hour
 completed = arrivals[arrivals["is_cancelled"] == False]
 
+delay_column = completed["delay_min"]
+known_delays = delay_column[~delay_column.isna()]
+delays = np.array(known_delays)
+
+late_arrivals = delays >= 10
+late_count = np.sum(late_arrivals)
+late_share = np.mean(late_arrivals) * 100
+
+print(f"\nОпоздали на 10 минут и больше: {late_count} из {len(delays)}")
+print(f"Доля таких прибытий: {late_share:.1f}%")
 hourly_delays = completed.groupby("hour")["delay_min"].agg(["median", "count"])
 
 print("\nОтклонение от расписания по часам")
