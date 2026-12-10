@@ -1,0 +1,18 @@
+import csv
+from pathlib import Path
+
+STOPS_PATH = Path(__file__).resolve().parent.parent / "csv" / "stops.csv"
+
+
+def get_stops_name(limit=5):
+    stops_name = []
+
+    with STOPS_PATH.open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+
+        for row in reader:
+            stops_name.append(row["stop_name"])
+            if len(stops_name) == limit:
+                break
+
+    return stops_name
