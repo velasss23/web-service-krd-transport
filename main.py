@@ -1,9 +1,7 @@
 from PERSONAL_DATA import VK_API_KEY, YANDEX_API_KEY, GROUP_ID
 import vk_api
 from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
-from bot.handlers import handle_start_message, handle_send_message
-
-# from vk_api.keyboard import VkKeyboard, VkKeyboardColor
+from bot.handlers import handle_message, handle_send_message
 
 
 def main():
@@ -18,7 +16,8 @@ def main():
         if event.type == VkBotEventType.MESSAGE_NEW:
             message = event.obj.message
             text = message["text"]
-            answer = handle_start_message(text)
+            user_id = message["from_id"]
+            answer = handle_message(text, user_id)
             handle_send_message(message["peer_id"], answer, vk)
 
 
