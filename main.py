@@ -2,6 +2,7 @@ from PERSONAL_DATA import VK_API_KEY, YANDEX_API_KEY, GROUP_ID
 import vk_api
 from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
 from bot.handlers import handle_message, handle_send_message
+from bot.uploads import upload_photo
 
 
 def main():
@@ -17,8 +18,14 @@ def main():
             message = event.obj.message
             text = message["text"]
             user_id = message["from_id"]
-            answer = handle_message(text, user_id)
-            handle_send_message(message["peer_id"], answer, vk)
+            peer_id = message["peer_id"]
+            answer, image = handle_message(text, user_id)
+            attachment = None
+
+            if image:
+                attachment = upload_photo(vk, image, peer_id)
+
+            handle_send_message(message["peer_id"], answer, vk, user_id, attachment)
 
 
 if __name__ == "__main__":
