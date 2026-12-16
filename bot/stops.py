@@ -36,3 +36,16 @@ def search_stops(query, limit=5):
                 break
 
     return stops_found
+
+
+def get_stops_by_ids(stop_ids):
+    stops = []
+
+    with STOPS_PATH.open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+
+        for row in reader:
+            if int(row["stop_id"]) in stop_ids:
+                stops.append(row)
+
+    return stops

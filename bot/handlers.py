@@ -1,10 +1,10 @@
 from vk_api.utils import get_random_id
 from bot.keyboards import create_main_keyboard, create_stop_keyboard
-from bot.stops import get_stops_name, search_stops
+from bot.stops import search_stops, get_stops_by_ids
 from bot.states import user_states, user_stop_results, user_selected_stops
 from bot.formatters import format_stop_card
 from bot.maps import get_stop_map
-from bot.uploads import upload_photo
+from bot.database import add_favorite, get_favorites, remove_favorite, is_favorite
 
 
 def handle_message(text, user_id):
@@ -38,6 +38,17 @@ def handle_message(text, user_id):
 
     if command == "🗺 показать на карте":
         return handle_stop_map(user_id)
+
+    if command == "⭐ в избранное":
+        """добавление в избранное"""
+        return handle_add_favorite(user_id), None
+
+    if command == "❌ удалить из избранного":
+        return handle_remove_favorite(user_id), None
+
+    if command == "⭐ избранное":
+        """просмотреть избранное"""
+        return handle_favorites(user_id), None
 
     return "Пожалуйста, воспользуйся кнопками меню.", None
 
@@ -93,7 +104,11 @@ def handle_select_stop(text, user_id):
 
 def get_user_keyboard(user_id):
     if user_states.get(user_id) == "stop_selected":
-        return create_stop_keyboard()
+        stop = user_selected_stops.get(user_id)
+
+        if stop:
+            in_favorites = is_favorite(user_id, stop["stop_id"])
+            return create_stop_keyboard(in_favorites)
 
     return create_main_keyboard()
 
@@ -111,3 +126,61 @@ def handle_stop_map(user_id):
         return "Не удалось получить карту. Попробуйте позже.", None
 
     return f"📍 {stop['stop_name']}", image
+
+
+def handle_add_favorite(user_id):
+    """добавление в избранное"""
+    stop = user_selected_stops.get(user_id)
+
+    if not stop:
+        return "Сначала выберите остановку."
+
+    stop_id = stop["stop_id"]
+    stop_name = stop["stop_name"]
+
+    is_added = add_favorite(user_id, stop_id)
+
+    if is_added:
+        return f"⭐ Остановка {stop_name} добавлена в избранное."
+
+    return f"ℹ️ Остановка {stop_name} уже находится в избранном."
+
+
+def handle_favorites(user_id):
+    """получение избранных остановок пользователя."""
+    stop_ids = get_favorites(user_id)
+
+    if not stop_ids:
+        return "⭐ У вас пока нет избранных остановок."
+
+    stops = get_stops_by_ids(stop_ids)
+
+    if not stops:
+        return "Не удалось найти избранные остановки."
+
+    lines = []
+
+    for number, stop in enumerate(stops, start=1):
+        lines.append(f"{number}. {stop['stop_name']} — {stop['district_approx']}")
+
+    user_stop_results[user_id] = stops
+    user_states[user_id] = "waiting_stop_number"
+
+    return "⭐ Ваши избранные остановки:\n\n" + "\n".join(lines) + "\n\nВведи номер остановки."
+
+
+def handle_remove_favorite(user_id):
+    stop = user_selected_stops.get(user_id)
+
+    if not stop:
+        return "Сначала выберите остановку."
+
+    stop_id = stop["stop_id"]
+    stop_name = stop["stop_name"]
+
+    is_removed = remove_favorite(user_id, stop_id)
+
+    if is_removed:
+        return f"❌ Остановка «{stop_name}» удалена из избранного."
+
+    return "Остановки уже нет в избранном."

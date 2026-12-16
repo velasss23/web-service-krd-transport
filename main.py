@@ -3,9 +3,11 @@ import vk_api
 from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
 from bot.handlers import handle_message, handle_send_message
 from bot.uploads import upload_photo
+from bot.database import init_db
 
 
 def main():
+    init_db()
 
     vk_session = vk_api.VkApi(token=VK_API_KEY)
     vk = vk_session.get_api()
