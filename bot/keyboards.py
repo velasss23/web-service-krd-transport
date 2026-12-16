@@ -14,14 +14,14 @@ def create_main_keyboard():
     return keyboard.get_keyboard()
 
 
-def create_stop_keyboard():
+def create_stop_keyboard(in_favorites=False):
     "кнопка выбора остановок(избранное и тп)"
     keyboard = VkKeyboard(one_time=False)
     keyboard.add_button("🗺 Показать на карте", color=VkKeyboardColor.PRIMARY)
     keyboard.add_button("🕐 Расписание", color=VkKeyboardColor.PRIMARY)
     keyboard.add_line()
     if in_favorites:
-        keyboard.add_button(keyboard.add_button("❌ Удалить из избранного", color=VkKeyboardColor.NEGATIVE))
+        keyboard.add_button("❌ Удалить из избранного", color=VkKeyboardColor.NEGATIVE)
     else:
         keyboard.add_button("⭐ В избранное", color=VkKeyboardColor.POSITIVE)
     keyboard.add_button("🔙 Назад", color=VkKeyboardColor.SECONDARY)
