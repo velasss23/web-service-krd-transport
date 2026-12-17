@@ -1,3 +1,8 @@
+from datetime import datetime
+from math import ceil
+from bot.schedule import TIMEZONE
+
+
 def format_availability(value):
     if value == "True":
         return "Есть ✅"
@@ -18,3 +23,76 @@ def format_stop_card(stop):
         f"📌 Координаты: {stop['lat']}, {stop['lon']}\n"
         f"👥 Суточный пассажиропоток: ~{stop['daily_passengers_est']} чел."
     )
+
+
+def format_routes(stop, routes):
+    buses = []
+    trams = []
+    trolleybuses = []
+
+    for route in routes:
+        transport_type = route["transport_type"]
+        number = route["route_number"]
+
+        if transport_type == "автобус":
+            buses.append(number)
+        elif transport_type == "троллейбус":
+            trolleybuses.append(number)
+        elif transport_type == "трамвай":
+            trams.append(number)
+
+    lines = [f"📍 {stop['stop_name']}"]
+
+    if buses:
+        lines.append("🚌 Автобусы: " + ", ".join(buses))
+
+    if trams:
+        lines.append("🚋 Трамваи: " + ", ".join(trams))
+
+    if trolleybuses:
+        lines.append("🚎 Троллейбусы: " + ", ".join(trolleybuses))
+
+    return "\n\n".join(lines)
+
+
+def format_arrivals(arrivals):
+    now = datetime.now(TIMEZONE)
+
+    transport_icons = {"автобус": "🚌", "трамвай": "🚋", "троллейбус": "🚎"}
+
+    lines = ["🕐 Ближайшие прибытия:"]
+
+    for item in arrivals:
+        icon = transport_icons.get(item["type"], "🚍")
+        number = item["number"]
+        arrival = item["arrival"]
+
+        time = arrival.strftime("%H:%M")
+        minutes = max(0, ceil((arrival - now).total_seconds() / 60))
+
+        if arrival.date() > now.date():
+            time = f"завтра в {time}"
+
+        waiting_time = format_waiting_time(minutes)
+
+        lines.append(f"{icon} №{number} — {time} ({waiting_time})")
+
+    lines.append("\nℹ️ Время прибытия рассчитано приблизительно.")
+
+    return "\n".join(lines)
+
+
+def format_waiting_time(minutes):
+    if minutes == 0:
+        return "сейчас"
+
+    if minutes < 60:
+        return f"через {minutes} мин."
+
+    hours = minutes // 60
+    remaining_minutes = minutes % 60
+
+    if remaining_minutes == 0:
+        return f"через {hours} ч."
+
+    return f"через {hours} ч. {remaining_minutes} мин."

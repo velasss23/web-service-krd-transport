@@ -8,6 +8,7 @@ def get_stop_map(lat, lon):
     params = {"apikey": YANDEX_API_KEY, "ll": f"{lon},{lat}", "z": 16, "size": "600,400", "pt": f"{lon},{lat},pm2rdm"}
     try:
         response = requests.get(MAP_URL, params=params, timeout=10)
+
     except requests.exceptions.RequestException:
         return None
 

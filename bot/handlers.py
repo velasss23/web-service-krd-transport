@@ -2,9 +2,11 @@ from vk_api.utils import get_random_id
 from bot.keyboards import create_main_keyboard, create_stop_keyboard
 from bot.stops import search_stops, get_stops_by_ids
 from bot.states import user_states, user_stop_results, user_selected_stops
-from bot.formatters import format_stop_card
+from bot.formatters import format_stop_card, format_routes, format_arrivals
 from bot.maps import get_stop_map
 from bot.database import add_favorite, get_favorites, remove_favorite, is_favorite
+from bot.routes import get_routes_by_stop
+from bot.schedule import get_next_arrivals
 
 
 def handle_message(text, user_id):
@@ -49,6 +51,9 @@ def handle_message(text, user_id):
     if command == "⭐ избранное":
         """просмотреть избранное"""
         return handle_favorites(user_id), None
+
+    if command == "🕐 расписание":
+        return handle_schedule(user_id), None
 
     return "Пожалуйста, воспользуйся кнопками меню.", None
 
@@ -170,6 +175,7 @@ def handle_favorites(user_id):
 
 
 def handle_remove_favorite(user_id):
+    """удаление избранных остановок"""
     stop = user_selected_stops.get(user_id)
 
     if not stop:
@@ -184,3 +190,28 @@ def handle_remove_favorite(user_id):
         return f"❌ Остановка «{stop_name}» удалена из избранного."
 
     return "Остановки уже нет в избранном."
+
+
+def handle_schedule(user_id):
+    """получение маршрутов выбранной остановки."""
+    stop = user_selected_stops.get(user_id)
+
+    if not stop:
+        return "Сначала выберите остановку."
+
+    stop_id = stop["stop_id"]
+
+    routes = get_routes_by_stop(stop_id)
+
+    if not routes:
+        return "Маршруты не найдены."
+
+    routes_text = format_routes(stop, routes)
+    arrivals = get_next_arrivals(stop_id)
+
+    if not arrivals:
+        return routes_text + "\n\nРасписание недоступно."
+
+    arrivals_text = format_arrivals(arrivals)
+
+    return routes_text + "\n\n" + arrivals_text

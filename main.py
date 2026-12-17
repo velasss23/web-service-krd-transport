@@ -27,6 +27,9 @@ def main():
             if image:
                 attachment = upload_photo(vk, image, peer_id)
 
+                if not attachment:
+                    answer = "⚠️ Не удалось отправить карту. Попробуйте позже."
+
             handle_send_message(message["peer_id"], answer, vk, user_id, attachment)
 
 
