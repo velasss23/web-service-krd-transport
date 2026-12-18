@@ -188,3 +188,20 @@ def delete_notification(notification_id):
 
     finally:
         connection.close()
+
+
+def delete_expired_notifications(current_time):
+    connection = sqlite3.connect(DB_PATH)
+
+    try:
+        connection.execute(
+            """
+            DELETE FROM notifications
+            WHERE arrival_time <= ?
+        """,
+            (current_time,),
+        )
+
+        connection.commit()
+    finally:
+        connection.close()

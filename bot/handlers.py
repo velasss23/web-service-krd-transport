@@ -1,7 +1,7 @@
 from vk_api.utils import get_random_id
 from bot.keyboards import create_main_keyboard, create_stop_keyboard
 from bot.stops import search_stops, get_stops_by_ids
-from bot.states import user_states, user_stop_results, user_selected_stops, user_notification_results
+from bot.states import user_states, user_stop_results, user_selected_stops, user_notification_results, reset_user_state
 from bot.formatters import format_stop_card, format_routes, format_arrivals
 from bot.maps import get_stop_map
 from bot.database import add_favorite, get_favorites, remove_favorite, is_favorite, add_notification
@@ -14,25 +14,65 @@ def handle_message(text, user_id):
     command = text.strip().lower()
 
     if command == "начать":
-        return "Привет! Я бот по транспорту Краснодара. Выбери пункт меню.", None
+        reset_user_state(user_id)
 
-    if command == "остановки":
+        return (
+            "👋 Привет! Я твой помощник по общественному транспорту Краснодара.\n\n"
+            "Со мной ты можешь:\n"
+            "🚏 Найти нужную остановку\n"
+            "🗺 Посмотреть её на карте\n"
+            "🕐 Узнать ближайшее время прибытия транспорта\n"
+            "⭐ Сохранить любимые остановки\n"
+            "🔔 Установить напоминание о прибытии\n\n"
+            "Выбери нужный раздел в меню 👇"
+        ), None
+
+    if command in ("🚏 остановки", "остановки"):
+        reset_user_state(user_id)
         user_states[user_id] = "waiting_stops_name"
-        return "Введите название остановки:", None
 
-    if command == "помощь":
-        return "Выбери кнопку «Остановки», чтобы перейти к остановкам, или «О проекте», чтобы узнать о боте.", None
+        return ("🚏 Введите название остановки или его часть.\n\n" "Например: КубГТУ, Гагарина, Авиагородок."), None
 
-    if command == "о проекте":
-        return "Этот бот помогает получать информацию об остановках транспорта Краснодара.", None
+    if command in ("❓ помощь", "помощь"):
+        return (
+            "❓ Как пользоваться ботом?\n\n"
+            "🚏 Поиск остановки\n"
+            "Введи название остановки и выбери её номер из списка.\n\n"
+            "🗺 Карта\n"
+            "Посмотри расположение остановки на Яндекс Картах.\n\n"
+            "🕐 Расписание\n"
+            "Узнай маршруты, направления движения и ближайшие прибытия.\n\n"
+            "⭐ Избранное\n"
+            "Сохраняй часто используемые остановки для быстрого доступа.\n\n"
+            "🔔 Напоминания\n"
+            "Выбери рейс, и я напомню о нём за 10 минут "
+            "до расчётного прибытия.\n\n"
+            "🔙 Назад — возвращение в главное меню."
+        ), None
+
+    if command in ("ℹ️ о проекте", "о проекте"):
+        return (
+            "🚌 Расписание транспорта Краснодара\n\n"
+            "Сервис разработан для удобного получения информации "
+            "об общественном транспорте города Краснодара.\n\n"
+            "📊 В основе проекта лежит анализ транспортных данных "
+            "и потребностей пассажиров.\n\n"
+            "🗺 Карты предоставлены сервисом Яндекс Карты.\n\n"
+            "⚠️ Время прибытия рассчитывается на основе интервалов "
+            "движения и времени прохождения остановок. "
+            "Фактическое время может отличаться.\n\n"
+            "👨‍💻 Разработчик: Бабаян Валерий\n"
+            "🎓 КубГТУ, Программная инженерия"
+        ), None
 
     if command == "🔙 назад":
-        user_states.pop(user_id, None)
-        user_stop_results.pop(user_id, None)
-        user_selected_stops.pop(user_id, None)
-        user_notification_results.pop(user_id, None)
+        reset_user_state(user_id)
 
         return "Вы вернулись в главное меню.", None
+
+    if command in ("⭐ избранное", "избранное"):
+        reset_user_state(user_id)
+        return handle_favorites(user_id), None
 
     if user_states.get(user_id) == "waiting_stops_name":
         return handle_search_stops(text, user_id), None
@@ -42,10 +82,6 @@ def handle_message(text, user_id):
 
     if command == "🗺 показать на карте":
         return handle_stop_map(user_id)
-
-    if command == "⭐ в избранное":
-        """добавление в избранное"""
-        return handle_add_favorite(user_id), None
 
     if command == "❌ удалить из избранного":
         return handle_remove_favorite(user_id), None
@@ -83,7 +119,7 @@ def handle_search_stops(text, user_id):
 
     lines = []
     for number, stop in enumerate(stops, start=1):
-        lines.append(f"{number}, {stop["stop_name"]}")
+        lines.append(f"{number}. {stop['stop_name']} — {stop['district_approx']}")
 
     user_stop_results[user_id] = stops
     user_states[user_id] = "waiting_stop_number"
