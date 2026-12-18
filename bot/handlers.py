@@ -90,6 +90,9 @@ def handle_message(text, user_id):
         """просмотреть избранное"""
         return handle_favorites(user_id), None
 
+    if command == "⭐ в избранное":
+        return handle_add_favorite(user_id), None
+
     if command == "🕐 расписание":
         return handle_schedule(user_id), None
 
