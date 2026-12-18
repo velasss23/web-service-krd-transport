@@ -86,10 +86,6 @@ def handle_message(text, user_id):
     if command == "❌ удалить из избранного":
         return handle_remove_favorite(user_id), None
 
-    if command == "⭐ избранное":
-        """просмотреть избранное"""
-        return handle_favorites(user_id), None
-
     if command == "⭐ в избранное":
         return handle_add_favorite(user_id), None
 
