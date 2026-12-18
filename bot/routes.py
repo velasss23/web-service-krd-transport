@@ -1,5 +1,6 @@
 import csv
 from pathlib import Path
+from bot.stops import STOPS_PATH
 
 CSV_PATH = Path(__file__).resolve().parent.parent / "csv"
 
@@ -45,3 +46,32 @@ def get_stop_timings(stop_id):
                 timings.append(row)
 
     return timings
+
+
+def get_route_destinations():
+    last_stops = {}
+
+    with ROUTE_STOPS_PATH.open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+
+        for row in reader:
+            key = (row["route_id"], row["direction"])
+            sequence = int(row["stop_sequence"])
+
+            if key not in last_stops or sequence > last_stops[key]["sequence"]:
+                last_stops[key] = {"sequence": sequence, "stop_id": row["stop_id"]}
+
+    stop_names = {}
+
+    with STOPS_PATH.open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+
+        for row in reader:
+            stop_names[row["stop_id"]] = row["stop_name"]
+
+    destinations = {}
+
+    for key, stop in last_stops.items():
+        destinations[key] = stop_names.get(stop["stop_id"], "Неизвестно")
+
+    return destinations

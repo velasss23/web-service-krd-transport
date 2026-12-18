@@ -1,12 +1,13 @@
 from vk_api.utils import get_random_id
 from bot.keyboards import create_main_keyboard, create_stop_keyboard
 from bot.stops import search_stops, get_stops_by_ids
-from bot.states import user_states, user_stop_results, user_selected_stops
+from bot.states import user_states, user_stop_results, user_selected_stops, user_notification_results
 from bot.formatters import format_stop_card, format_routes, format_arrivals
 from bot.maps import get_stop_map
-from bot.database import add_favorite, get_favorites, remove_favorite, is_favorite
+from bot.database import add_favorite, get_favorites, remove_favorite, is_favorite, add_notification
 from bot.routes import get_routes_by_stop
-from bot.schedule import get_next_arrivals
+from bot.schedule import get_next_arrivals, TIMEZONE
+from datetime import datetime, timedelta
 
 
 def handle_message(text, user_id):
@@ -29,6 +30,7 @@ def handle_message(text, user_id):
         user_states.pop(user_id, None)
         user_stop_results.pop(user_id, None)
         user_selected_stops.pop(user_id, None)
+        user_notification_results.pop(user_id, None)
 
         return "Вы вернулись в главное меню.", None
 
@@ -54,6 +56,12 @@ def handle_message(text, user_id):
 
     if command == "🕐 расписание":
         return handle_schedule(user_id), None
+
+    if command == "🔔 напомнить":
+        return handle_notification_menu(user_id), None
+
+    if user_states.get(user_id) == "waiting_notification_number":
+        return handle_select_notification(text, user_id), None
 
     return "Пожалуйста, воспользуйся кнопками меню.", None
 
@@ -108,7 +116,7 @@ def handle_select_stop(text, user_id):
 
 
 def get_user_keyboard(user_id):
-    if user_states.get(user_id) == "stop_selected":
+    if user_states.get(user_id) in ("stop_selected", "waiting_notification_number"):
         stop = user_selected_stops.get(user_id)
 
         if stop:
@@ -215,3 +223,76 @@ def handle_schedule(user_id):
     arrivals_text = format_arrivals(arrivals)
 
     return routes_text + "\n\n" + arrivals_text
+
+
+def handle_notification_menu(user_id):
+    stop = user_selected_stops.get(user_id)
+
+    if not stop:
+        return "Сначала выберите остановку."
+
+    arrivals = get_next_arrivals(stop["stop_id"], min_minutes=10)
+
+    if not arrivals:
+        return "Нет доступных рейсов для напоминания."
+
+    lines = ["🔔 Выберите рейс для напоминания:\n"]
+
+    for number, item in enumerate(arrivals, start=1):
+        arrival_time = item["arrival"].strftime("%d.%m %H:%M")
+
+        lines.append(
+            f"{number}. {item['type'].capitalize()} №{item['number']}\n"
+            f"➡️ {item['destination']}\n"
+            f"🕐 {arrival_time}\n"
+        )
+
+    user_notification_results[user_id] = arrivals
+    user_states[user_id] = "waiting_notification_number"
+
+    lines.append("Введите номер из списка.")
+
+    return "\n".join(lines)
+
+
+def handle_select_notification(text, user_id):
+    arrivals = user_notification_results.get(user_id, [])
+    stop = user_selected_stops.get(user_id)
+
+    if not arrivals or not stop:
+        user_notification_results.pop(user_id, None)
+        user_states.pop(user_id, None)
+        return "Выберите остановку заново."
+
+    try:
+        number = int(text.strip())
+    except ValueError:
+        return "Введите номер рейса из списка."
+
+    if not 1 <= number <= len(arrivals):
+        return f"Введите номер от 1 до {len(arrivals)}."
+
+    item = arrivals[number - 1]
+
+    arrival = item["arrival"]
+    notify_time = arrival - timedelta(minutes=10)
+
+    if notify_time <= datetime.now(TIMEZONE):
+        return "Для этого рейса уже поздно ставить напоминание. Выберите другой номер."
+
+    is_added = add_notification(user_id, stop, item)
+
+    user_notification_results.pop(user_id, None)
+    user_states[user_id] = "stop_selected"
+
+    if not is_added:
+        return "ℹ️ Напоминание уже установлено."
+
+    return (
+        f"✅ Напоминание установлено!\n\n"
+        f"📍 {stop['stop_name']}\n"
+        f"🚏 {item['type'].capitalize()} №{item['number']}\n"
+        f"➡️ {item['destination']}\n"
+        f"🕐 Прибытие: {arrival.strftime('%d.%m %H:%M')}\n"
+        f"🔔 Напомню: {notify_time.strftime('%d.%m %H:%M')}"
+    )

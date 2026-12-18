@@ -66,6 +66,7 @@ def format_arrivals(arrivals):
         icon = transport_icons.get(item["type"], "🚍")
         number = item["number"]
         arrival = item["arrival"]
+        destination = item["destination"]
 
         time = arrival.strftime("%H:%M")
         minutes = max(0, ceil((arrival - now).total_seconds() / 60))
@@ -75,7 +76,7 @@ def format_arrivals(arrivals):
 
         waiting_time = format_waiting_time(minutes)
 
-        lines.append(f"{icon} №{number} — {time} ({waiting_time})")
+        lines.append(f"\n{icon} №{number} → {destination}\n" f"⏰ {time} ({waiting_time})")
 
     lines.append("\nℹ️ Время прибытия рассчитано приблизительно.")
 
@@ -96,3 +97,17 @@ def format_waiting_time(minutes):
         return f"через {hours} ч."
 
     return f"через {hours} ч. {remaining_minutes} мин."
+
+
+def format_notification(notification):
+    arrival = datetime.fromtimestamp(notification["arrival_time"], TIMEZONE)
+
+    return (
+        f"🔔 Напоминание о прибытии!\n\n"
+        f"📍 {notification['stop_name']}\n"
+        f"🚏 {notification['transport_type'].capitalize()} "
+        f"№{notification['route_number']}\n"
+        f"➡️ {notification['destination']}\n"
+        f"🕐 Ожидаемое прибытие: {arrival.strftime('%H:%M')}\n\n"
+        f"ℹ️ Время прибытия приблизительное."
+    )

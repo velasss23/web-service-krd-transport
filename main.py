@@ -4,6 +4,8 @@ from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
 from bot.handlers import handle_message, handle_send_message
 from bot.uploads import upload_photo
 from bot.database import init_db
+from threading import Thread
+from bot.notifications import notification_worker
 
 
 def main():
@@ -12,6 +14,9 @@ def main():
     vk_session = vk_api.VkApi(token=VK_API_KEY)
     vk = vk_session.get_api()
     longpoll = VkBotLongPoll(vk_session, GROUP_ID)
+    notification_thread = Thread(target=notification_worker, args=(vk,), daemon=True)
+
+    notification_thread.start()
 
     print("work")
 

@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-from bot.routes import get_stop_timings, get_routes_by_stop
+from bot.routes import get_stop_timings, get_routes_by_stop, get_route_destinations
 
 TIMEZONE = ZoneInfo("Europe/Moscow")
 
@@ -15,6 +15,7 @@ def get_interval(route, departure):
 
 
 def get_next_arrival(route, minutes_from_start, now):
+    """рассчитывает одно ближайшее прибытие"""
     first = datetime.strptime(route["first_departure"], "%H:%M")
     last = datetime.strptime(route["last_departure"], "%H:%M")
 
@@ -42,10 +43,12 @@ def get_next_arrival(route, minutes_from_start, now):
     return None
 
 
-def get_next_arrivals(stop_id):
+def get_next_arrivals(stop_id, min_minutes=0):
+    """собирает список ближайших прибытий"""
     routes = get_routes_by_stop(stop_id)
     timings = get_stop_timings(stop_id)
-    now = datetime.now(TIMEZONE)
+    destinations = get_route_destinations()
+    now = datetime.now(TIMEZONE) + timedelta(minutes=min_minutes)
 
     arrivals = []
 
@@ -55,11 +58,14 @@ def get_next_arrivals(stop_id):
                 arrival = get_next_arrival(route, timing["minutes_from_start"], now)
 
                 if arrival:
+                    key = (route["route_id"], timing["direction"])
+
                     arrivals.append(
                         {
                             "number": route["route_number"],
                             "type": route["transport_type"],
                             "direction": timing["direction"],
+                            "destination": destinations.get(key, "Неизвестно"),
                             "arrival": arrival,
                         }
                     )
